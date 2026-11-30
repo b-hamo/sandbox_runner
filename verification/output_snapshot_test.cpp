@@ -122,7 +122,10 @@ void protocol_test(const fs::path& root) {
         check(rejected,"wrong connection/generation/payload accepted");
     }
     check(exchange(request("RELEASE",id)).payload["complete"].asBool(),"empty release failed");
-    const auto captured=exchange(request("CAPTURE",id));
+    auto wide=request("CAPTURE",id);
+    wide.payload["max_file_bytes"]=Json::UInt64{scrp::artifact_max_bytes};
+    wide.payload["max_total_bytes"]=Json::UInt64{scrp::output_snapshot_max_bytes};
+    const auto captured=exchange(wide);
     check(captured.payload["complete"].asBool() && captured.payload["files"].size()==2,
           "worker manifest incomplete");
     check(!exchange(request("CAPTURE",scrp::uuid_v4())).payload["complete"].asBool(),

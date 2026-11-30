@@ -53,8 +53,10 @@ without repeating CAPTURE. It never releases a different live snapshot. Wrong sn
 overlapping uploads/snapshots, missing channels and repeated CAPTURE are refused.
 No implicit retry, grant reuse or snapshot replacement occurs.
 
-Limits: 4,096 files/directories during traversal, 50 MiB per file, 200 MiB per
-manifest, 48 KiB serialized result payload (within the 64 KiB Control frame).
+Limits: 4,096 files/directories during traversal and a 48 KiB serialized result payload
+(within the 64 KiB Control frame). New Runner builds advertise `artifact.output.large.v1`.
+When granted by the Host, the size fields and per-upload grants support signed 64-bit
+Windows file lengths. The Host can specify smaller limits in the existing fields.
 An overlong manifest fails explicitly rather than truncating its file list.
 
 The Runner hashes each pinned file while writers are denied. The Host may reuse

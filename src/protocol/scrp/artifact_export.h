@@ -7,8 +7,10 @@ namespace scrp {
 constexpr const char* artifact_export_contract = "artifact-export-v1";
 constexpr const char* artifact_export_capability = "artifact.export.v1";
 constexpr const char* output_snapshot_capability = "artifact.output.v1";
-constexpr std::uint64_t artifact_max_bytes = 52428800;
-constexpr std::uint64_t output_snapshot_max_bytes = 209715200;
+constexpr const char* large_output_capability = "artifact.output.large.v1";
+// Windows file lengths are signed 64-bit. Individual grants can be smaller.
+constexpr std::uint64_t artifact_max_bytes = 0x7fffffffffffffffULL;
+constexpr std::uint64_t output_snapshot_max_bytes = artifact_max_bytes;
 // Keep the complete manifest below the Control channel's 64 KiB envelope limit.
 constexpr std::size_t output_manifest_max_bytes = 49152;
 void validate_output_snapshot_request(const Envelope&);
