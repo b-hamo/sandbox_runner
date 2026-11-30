@@ -135,8 +135,10 @@ scrp::ArtifactTransferResult HttpsUploader::upload(const scrp::ArtifactUploadReq
         LARGE_INTEGER start{};
         check(SetFilePointerEx(source.handle(),start,nullptr,FILE_BEGIN),scrp::ArtifactError::CandidateUnavailable);
         const auto path = L"/scrp/v1/artifacts/" + std::wstring(grant.upload_id.begin(),grant.upload_id.end());
-        const auto headers = L"Authorization: Bearer " + std::wstring(grant.upload_token.begin(),grant.upload_token.end()) +
+        auto headers = L"Authorization: Bearer " + std::wstring(grant.upload_token.begin(),grant.upload_token.end()) +
             L"\r\nContent-Type: application/octet-stream\r\n";
+        const bool large = length > (std::numeric_limits<DWORD>::max)();
+        if (large) headers += L"Content-Length: " + std::to_wstring(length) + L"\r\n";
         // Caller owns a fixed size buffer; no whole-file copy or Base64 framing.
         std::array<unsigned char,65536> buffer{};
         std::array<unsigned char,1> response{};
@@ -161,9 +163,9 @@ scrp::ArtifactTransferResult HttpsUploader::upload(const scrp::ArtifactUploadReq
         check(WinHttpSetOption(http.value,WINHTTP_OPTION_DISABLE_FEATURE,&disabled,sizeof(disabled)));
         DWORD header_limit = 16384;
         check(WinHttpSetOption(http.value,WINHTTP_OPTION_MAX_RESPONSE_HEADER_SIZE,&header_limit,sizeof(header_limit)));
-        // dwTotalLength emits the exact Content-Length, including a zero byte file.
+        // WinHTTP needs an explicit 64-bit Content-Length for files above DWORD range.
         started(WinHttpSendRequest(http.value,headers.c_str(),static_cast<DWORD>(headers.size()),nullptr,0,
-            static_cast<DWORD>(length),reinterpret_cast<DWORD_PTR>(&http)));
+            large ? WINHTTP_IGNORE_REQUEST_TOTAL_LENGTH : static_cast<DWORD>(length),reinterpret_cast<DWORD_PTR>(&http)));
         http.wait(WINHTTP_CALLBACK_STATUS_SENDREQUEST_COMPLETE,deadline,grant.deadline,cancelled);
         check(http.pin.empty() || http.pin_verified);
         // Schannel's default certificate chain AND hostname verification remain
